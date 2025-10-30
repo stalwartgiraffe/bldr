@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestFileView_IsFileReadable(t *testing.T) {
+func TestView_IsFileReadable(t *testing.T) {
 	type args struct {
 		fsys     billy.Filesystem
 		filepath string
@@ -82,7 +82,7 @@ func TestFileView_IsFileReadable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			args := tt.setup(t)
-			fv := newFileViewWithFsys(args.fsys)
+			fv := newViewWithFsys(args.fsys)
 			have, err := fv.IsFileReadable(args.filepath)
 			require.Equal(t, tt.wantErr, err != nil)
 			if tt.wantErr {
@@ -93,7 +93,7 @@ func TestFileView_IsFileReadable(t *testing.T) {
 	}
 }
 
-func TestFileView_RemoveIfs(t *testing.T) {
+func TestView_RemoveIfs(t *testing.T) {
 	tests := []struct {
 		name    string
 		fsys    billy.Filesystem
@@ -153,7 +153,7 @@ func TestFileView_RemoveIfs(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			fv := FileView{
+			fv := View{
 				fsys: tt.fsys,
 			}
 			err := fv.RemoveIfExists(tt.paths...)
@@ -171,9 +171,9 @@ func TestFileView_RemoveIfs(t *testing.T) {
 	}
 }
 
-func TestFileView_CountLines(t *testing.T) {
+func TestView_CountLines(t *testing.T) {
 	t.Parallel()
-	fv := newFileViewWithFsys(setupThreeFiles())
+	fv := newViewWithFsys(setupThreeFiles())
 	have, err := fv.CountLines()
 	require.NoError(t, err)
 	// file1.txt has 3 lines, file2.txt has 2 lines, file4.txt has 1 line
@@ -181,9 +181,9 @@ func TestFileView_CountLines(t *testing.T) {
 	require.Equal(t, have, 6)
 }
 
-func TestFileView_ListFiles(t *testing.T) {
+func TestView_ListFiles(t *testing.T) {
 	t.Parallel()
-	fv := newFileViewWithFsys(setupConfigData())
+	fv := newViewWithFsys(setupConfigData())
 
 	files, err := fv.ListFiles()
 	require.NoError(t, err)
@@ -209,9 +209,9 @@ func TestFileView_ListFiles(t *testing.T) {
 	}
 }
 
-func TestFileView_EmptyFilesystem(t *testing.T) {
+func TestView_EmptyFilesystem(t *testing.T) {
 	t.Parallel()
-	fv := newFileViewWithFsys(setupEmptyFS())
+	fv := newViewWithFsys(setupEmptyFS())
 	have, err := fv.CountLines()
 	require.NoError(t, err)
 	require.Equal(t, have, 0)
@@ -221,16 +221,16 @@ func TestFileView_EmptyFilesystem(t *testing.T) {
 	require.Equal(t, len(files), 0)
 }
 
-func TestFileView_FileWithNoNewlines(t *testing.T) {
+func TestView_FileWithNoNewlines(t *testing.T) {
 	t.Parallel()
 
-	fv := newFileViewWithFsys(setupOneFile())
+	fv := newViewWithFsys(setupOneFile())
 	have, err := fv.CountLines()
 	require.NoError(t, err)
 	require.Equal(t, have, 1, "A file with no newlines still counts as 1 line")
 }
 
-func TestFileView_MakeAllDirs(t *testing.T) {
+func TestView_MakeAllDirs(t *testing.T) {
 	tests := []struct {
 		name    string
 		fsys    billy.Filesystem
@@ -289,7 +289,7 @@ func TestFileView_MakeAllDirs(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			fv := &FileView{
+			fv := &View{
 				fsys: tt.fsys,
 			}
 			err := fv.MakeAllDirs(tt.files)
@@ -428,7 +428,7 @@ func setupFileInSubdir() billy.Filesystem {
 }
 
 func mustMakeFiles(files map[string]string) billy.Filesystem {
-	fv := newFileViewWithFsys(memfs.New())
+	fv := newViewWithFsys(memfs.New())
 	if err := fv.MakeAllFiles(files); err != nil {
 		panic(err)
 	}

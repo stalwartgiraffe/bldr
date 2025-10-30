@@ -14,26 +14,26 @@ import (
 	"github.com/go-git/go-billy/v5/util"
 )
 
-// FileView processes files from a filesystem
-type FileView struct {
+// View processes files from a filesystem
+type View struct {
 	fsys billy.Filesystem
 }
 
-// NewFileViewWithFsys creates a new FileView with dependency injection
-func NewFileView(dirpath string) *FileView {
-	return newFileViewWithFsys(osfs.New(dirpath))
+// NewViewWithFsys creates a new View with dependency injection
+func NewView(dirpath string) *View {
+	return newViewWithFsys(osfs.New(dirpath))
 }
 
-// newFileViewWithFsys creates a new FileView with dependency injection
-func newFileViewWithFsys(fsys billy.Filesystem) *FileView {
-	return &FileView{
+// newViewWithFsys creates a new View with dependency injection
+func newViewWithFsys(fsys billy.Filesystem) *View {
+	return &View{
 		fsys: fsys,
 	}
 }
 
 // IsFileReadable returns true,nil if the file is a regular and readable
 // otherwise false, err
-func (fv *FileView) IsFileReadable(filepath string) (bool, error) {
+func (fv *View) IsFileReadable(filepath string) (bool, error) {
 	info, err := fv.fsys.Stat(filepath)
 	if err != nil {
 		return false, err
@@ -49,7 +49,7 @@ func (fv *FileView) IsFileReadable(filepath string) (bool, error) {
 	return true, nil
 }
 
-func (fv *FileView) IsFileExists(filepath string) bool {
+func (fv *View) IsFileExists(filepath string) bool {
 	info, err := fv.fsys.Stat(filepath)
 	if info != nil {
 		return false
@@ -63,7 +63,7 @@ func (fv *FileView) IsFileExists(filepath string) bool {
 // RemoveIfExists removes files if they exist.
 // error is returned if the file can not be removed.
 // Attempting to remove a directory is an error.
-func (fv *FileView) RemoveIfExists(paths ...string) error {
+func (fv *View) RemoveIfExists(paths ...string) error {
 	// todo: verify every element, then remove if all pass
 	for _, p := range paths {
 		info, err := fv.fsys.Stat(p)
@@ -84,7 +84,7 @@ func (fv *FileView) RemoveIfExists(paths ...string) error {
 	return nil
 }
 
-func (fv *FileView) ReadFile(filepath string) (string, error) {
+func (fv *View) ReadFile(filepath string) (string, error) {
 	buffer, err := util.ReadFile(fv.fsys, filepath)
 	if err != nil {
 		return "", err
@@ -93,7 +93,7 @@ func (fv *FileView) ReadFile(filepath string) (string, error) {
 }
 
 // CountLines counts total lines in all .txt files
-func (fv *FileView) CountLines() (int, error) {
+func (fv *View) CountLines() (int, error) {
 	totalLines := 0
 
 	err := util.Walk(fv.fsys, ".", func(path string, info os.FileInfo, err error) error {
@@ -120,7 +120,7 @@ func (fv *FileView) CountLines() (int, error) {
 }
 
 // ListFiles returns all file paths in the filesystem
-func (fv *FileView) ListFiles() ([]string, error) {
+func (fv *View) ListFiles() ([]string, error) {
 	var files []string
 	err := util.Walk(fv.fsys, ".", func(path string, info os.FileInfo, err error) error {
 		if err != nil {
@@ -137,7 +137,7 @@ func (fv *FileView) ListFiles() ([]string, error) {
 	return files, err
 }
 
-func (fv *FileView) MakeAllFiles(files map[string]string) error {
+func (fv *View) MakeAllFiles(files map[string]string) error {
 	if err := fv.MakeAllDirs(files); err != nil {
 		return err
 	}
@@ -152,7 +152,7 @@ func (fv *FileView) MakeAllFiles(files map[string]string) error {
 
 // MakeAllDirs makes the directories in the map keys.
 // Directories are made only once. If a directory exists already its skipped.
-func (fv *FileView) MakeAllDirs(files map[string]string) error {
+func (fv *View) MakeAllDirs(files map[string]string) error {
 	const publicDirMode = 0755
 	dirs := dirsSet(files)
 	for dir := range dirs {
