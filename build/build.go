@@ -17,8 +17,15 @@ import (
 
 var (
 	buildTime = time.Now().Format(time.RFC3339)
-	gitCommit string
 )
+
+// var gitCommit string
+//
+// func init() {
+// 	if b, err := sh.Output("git", "rev-parse", "--short", "HEAD"); err == nil {
+// 		gitCommit = b
+// 	}
+// }
 
 type Build mg.Namespace
 

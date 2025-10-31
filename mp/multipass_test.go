@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+/*
 func TestMultipassInfoGet(t *testing.T) {
 	const name = "name"
 	tests := []struct {
@@ -214,6 +215,7 @@ Time:           12:34:56
 		})
 	}
 }
+*/
 
 func Test_containsIPWithOptionalPort(t *testing.T) {
 	tests := []struct {

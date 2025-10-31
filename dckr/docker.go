@@ -3,6 +3,7 @@ package dckr
 import (
 	"context"
 	"fmt"
+	"path"
 
 	"github.com/magefile/mage/sh"
 )
@@ -28,6 +29,18 @@ type Docker struct {
 	DockerFile   string
 	DockerTag    string
 	AppDockerTar string
+}
+
+func NewDocker(buildDir string, appName string) *Docker {
+	return &Docker{
+		DockerFile:   "docker/Dockerfile",
+		DockerTag:    colonFP(appName, "latest"),
+		AppDockerTar: path.Join(buildDir, fmt.Sprintf("%s.tar", appName)),
+	}
+}
+
+func colonFP(k, v string) string {
+	return fmt.Sprintf("%s:%s", k, v)
 }
 
 func (d *Docker) Build(ctx context.Context) error {
