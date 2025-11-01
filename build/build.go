@@ -7,7 +7,6 @@ import (
 	"os"
 	"path"
 	"runtime"
-	"time"
 
 	"github.com/magefile/mage/mg"
 	"github.com/magefile/mage/sh"
@@ -15,9 +14,18 @@ import (
 	"bldr/file"
 )
 
-var (
-	buildTime = time.Now().Format(time.RFC3339)
+func GetBuild() int {
+	return 45
+}
+
+const (
+	buildDir = "build"
+	appName  = "counter-service"
 )
+
+//var (
+//  buildTime = time.Now().Format(time.RFC3339)
+//)
 
 // var gitCommit string
 //
@@ -27,49 +35,53 @@ var (
 // 	}
 // }
 
-type Build mg.Namespace
+//type Build mg.Namespace
 
-func (Build) Clean() error {
+type Build struct {
+	AppOutput    string
+	DbgOutput    string
+	AppDockerTar string
+	Goos         string
+	Goarch       string
+}
+
+func NewBuild(
+	buildDir string,
+	appName string,
+) *Build {
+	return &Build{
+		AppOutput:    path.Join(buildDir, appName),
+		DbgOutput:    path.Join(buildDir, appName) + "-debug",
+		AppDockerTar: path.Join(buildDir, fmt.Sprintf("%s.tar", appName)),
+		Goos:         runtime.GOOS,
+		Goarch:       runtime.GOARCH,
+	}
+}
+
+func (b *Build) Clean() error {
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
 	}
 	return file.NewView(cwd).RemoveIfExists( // CLAUDE fix this compile error
-		appOutput,
-		dbgOutput,
-		appDockerTar,
+		b.AppOutput,
+		b.DbgOutput,
+		b.AppDockerTar,
 	)
 }
 
 const (
-	buildDir = "build"
-	appName  = "counter-service"
-)
-
-var (
-	// use path over string concat because of windows
-	appOutput    = path.Join(buildDir, appName)
-	dbgOutput    = path.Join(buildDir, appName) + "-debug"
-	appDockerTar = path.Join(buildDir, fmt.Sprintf("%s.tar", appName))
-)
-
-// Prod Build production binary
-func (Build) Prod() error {
-	return buildStatic(runtime.GOOS, runtime.GOARCH, appOutput)
-}
-
-const (
 	// see https://pkg.go.dev/cmd/go
-	g0                  = "go"
-	build               = "build"
-	test                = "test"
-	forcePackageRebuild = "-a"
-	allRecursive        = "./..."
-	cgo                 = "cgo"
-	smallNoDbg          = "-w -s"
-	installSuffix       = "-installsuffix"
-	linkFlags           = "-ldflags"
-	outFile             = "-o"
+	g0                      = "go"
+	build                   = "build"
+	test                    = "test"
+	forcePackageRebuildFlag = "-a"
+	allRecursive            = "./..."
+	cgo                     = "cgo"
+	smallNoDbgFlags         = "-w -s"
+	installSuffixFlag       = "-installsuffix"
+	linkFlags               = "-ldflags"
+	outFlag                 = "-o"
 
 	cgoEnv    = "CGO_ENABLED"
 	zero      = "0"
@@ -77,31 +89,25 @@ const (
 	goArchEnv = "GOARCH"
 )
 
-var ()
-
-func buildStatic(goos, goarch, output string) error {
-	envs := osArch(goos, goarch)
+func (b *Build) Static() error {
+	envs := osArch(b.Goos, b.Goarch)
 	envs[cgoEnv] = zero // static binary for alpine
 	return sh.RunWith(
 		envs,
 		g0, build,
-		forcePackageRebuild,
-		installSuffix, cgo,
-		linkFlags, smallNoDbg,
-		outFile, output,
+		forcePackageRebuildFlag,
+		installSuffixFlag, cgo,
+		linkFlags, smallNoDbgFlags,
+		outFlag, b.AppOutput,
 	)
 }
 
 // Debug builds a binary that is debugable.
-func (Build) Debug(ctx context.Context) error {
-	mg.CtxDeps(ctx, Build.Test)
-	return buildDebug(runtime.GOOS, runtime.GOARCH, dbgOutput)
-}
-
-func buildDebug(goos, goarch, output string) error {
+func (b *Build) Debug(ctx context.Context) error {
+	mg.CtxDeps(ctx, b.Test)
 	return sh.RunWith(
-		osArch(goos, goarch),
-		g0, build, outFile, output,
+		osArch(b.Goos, b.Goarch),
+		g0, build, outFlag, b.AppOutput,
 	)
 }
 
@@ -112,12 +118,8 @@ func osArch(goos, goarch string) map[string]string {
 	}
 }
 
-func (Build) Test(ctx context.Context) error {
-	return buildTests(runtime.GOOS, runtime.GOARCH, appOutput)
-}
-
-func buildTests(goos, goarch, output string) error {
-	envs := osArch(goos, goarch)
+func (b *Build) Test(ctx context.Context) error {
+	envs := osArch(b.Goos, b.Goarch)
 	envs[cgoEnv] = zero // static binary for alpine
 	return sh.RunWith(
 		envs,
@@ -132,7 +134,7 @@ func (b Build) All(ctx context.Context) error {
 		return os.MkdirAll(buildDir, 0755)
 	})
 
-	if err := b.Prod(); err != nil {
+	if err := b.Static(); err != nil {
 		return err
 	}
 	if err := b.Debug(ctx); err != nil {
