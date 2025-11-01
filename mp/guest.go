@@ -50,6 +50,7 @@ func newGuest(buildDir string, appName string) *guest {
 	const kvmName = "k8s-dev"
 	const kvmUser = "ubuntu"
 	const clusterName = "dev-cluster"
+	const dockerFile = "docker/Dockerfile"
 	return &guest{
 		name:        kvmName,
 		user:        kvmUser,
@@ -58,7 +59,7 @@ func newGuest(buildDir string, appName string) *guest {
 		host: &host{
 			publicKeyName: "id_ed25519.pub",
 		},
-		docker: dckr.NewDocker(buildDir, appName),
+		docker: dckr.NewDocker(dockerFile, buildDir, appName),
 	}
 }
 
@@ -112,7 +113,8 @@ var (
 )
 
 func (g *guest) transfer(ctx context.Context) error {
-	mg.CtxDeps(ctx, g.docker.Save, g.start)
+	mg.Deps(g.docker.SaveImageToTar)
+	mg.CtxDeps(ctx, g.start)
 	return sh.Run(
 		multipass, transfer,
 		appDockerTar, g.guestTmp)

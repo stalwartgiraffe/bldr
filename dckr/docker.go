@@ -1,7 +1,6 @@
 package dckr
 
 import (
-	"context"
 	"fmt"
 	"path"
 
@@ -9,16 +8,16 @@ import (
 )
 
 const (
-	docker     = "docker"
-	build      = "build"
-	save       = "save"
-	file       = "--file"
-	dockerFile = "docker/Dockerfile"
-	tag        = "--tag"
-	currentDir = "."
-	noCache    = "--no-cache"
-	pull       = "--pull"
-	output     = "--output"
+	docker      = "docker"
+	build       = "build"
+	save        = "save"
+	fileFlag    = "--file"
+	dockerFile  = "docker/Dockerfile"
+	tagFlag     = "--tag"
+	currentDir  = "."
+	noCacheFlag = "--no-cache"
+	pullFlag    = "--pull"
+	outputFlag  = "--output"
 )
 
 func ColonFP(k, v string) string {
@@ -31,7 +30,7 @@ type Docker struct {
 	AppDockerTar string
 }
 
-func NewDocker(buildDir string, appName string) *Docker {
+func NewDocker(dockerfile string, buildDir string, appName string) *Docker {
 	return &Docker{
 		DockerFile:   "docker/Dockerfile",
 		DockerTag:    colonFP(appName, "latest"),
@@ -43,10 +42,10 @@ func colonFP(k, v string) string {
 	return fmt.Sprintf("%s:%s", k, v)
 }
 
-func (d *Docker) Build(ctx context.Context) error {
+func (d *Docker) Build() error {
 	return sh.Run(docker, build,
-		file, d.DockerFile,
-		tag, d.DockerTag,
+		fileFlag, d.DockerFile,
+		tagFlag, d.DockerTag,
 		currentDir)
 
 }
@@ -54,18 +53,19 @@ func (d *Docker) Build(ctx context.Context) error {
 // NoCache pulls the docker images and discard caches.
 // This is like a clean rebuild all for docker.
 // Useful when debugging Dockerfile
-func (d *Docker) NoCache(ctx context.Context) error {
+func (d *Docker) NoCache() error {
 	return sh.Run(docker, build,
-		file, d.DockerFile,
-		noCache,
-		pull,
-		tag, d.DockerTag,
+		fileFlag, d.DockerFile,
+		noCacheFlag,
+		pullFlag,
+		tagFlag, d.DockerTag,
 		currentDir)
 }
 
-func (d *Docker) Save(ctx context.Context) error {
+// SaveImageToTar save the image with the tag to the tar file.
+func (d *Docker) SaveImageToTar() error {
 	return sh.Run(
 		docker, save, d.DockerTag,
-		output, d.AppDockerTar,
+		outputFlag, d.AppDockerTar,
 	)
 }

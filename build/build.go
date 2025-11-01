@@ -2,13 +2,11 @@
 package build
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path"
 	"runtime"
 
-	"github.com/magefile/mage/mg"
 	"github.com/magefile/mage/sh"
 
 	"bldr/file"
@@ -63,7 +61,7 @@ func (b *Build) Clean() error {
 	if err != nil {
 		return err
 	}
-	return file.NewView(cwd).RemoveIfExists( // CLAUDE fix this compile error
+	return file.NewView(cwd).RemoveIfExists(
 		b.AppOutput,
 		b.DbgOutput,
 		b.AppDockerTar,
@@ -103,8 +101,7 @@ func (b *Build) Static() error {
 }
 
 // Debug builds a binary that is debugable.
-func (b *Build) Debug(ctx context.Context) error {
-	mg.CtxDeps(ctx, b.Test)
+func (b *Build) Debug() error {
 	return sh.RunWith(
 		osArch(b.Goos, b.Goarch),
 		g0, build, outFlag, b.AppOutput,
@@ -118,7 +115,7 @@ func osArch(goos, goarch string) map[string]string {
 	}
 }
 
-func (b *Build) Test(ctx context.Context) error {
+func (b *Build) Test() error {
 	envs := osArch(b.Goos, b.Goarch)
 	envs[cgoEnv] = zero // static binary for alpine
 	return sh.RunWith(
@@ -126,21 +123,6 @@ func (b *Build) Test(ctx context.Context) error {
 		g0, test,
 		allRecursive,
 	)
-}
-
-// All Build for all platforms
-func (b Build) All(ctx context.Context) error {
-	mg.Deps(func() error {
-		return os.MkdirAll(buildDir, 0755)
-	})
-
-	if err := b.Static(); err != nil {
-		return err
-	}
-	if err := b.Debug(ctx); err != nil {
-		return err
-	}
-	return nil
 }
 
 /*
