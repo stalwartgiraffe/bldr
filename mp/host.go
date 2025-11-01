@@ -6,7 +6,7 @@ import (
 	"os"
 	"path"
 
-	"bldr/file"
+	"github.com/stalwartgiraffe/bldr/file"
 )
 
 type host struct {

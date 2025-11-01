@@ -1,4 +1,4 @@
-module bldr
+module github.com/stalwartgiraffe/bldr
 
 go 1.24.5
 

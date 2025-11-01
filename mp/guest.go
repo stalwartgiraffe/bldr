@@ -12,8 +12,8 @@ import (
 	"github.com/magefile/mage/mg"
 	"github.com/magefile/mage/sh"
 
-	"bldr/dckr"
-	"bldr/file"
+	"github.com/stalwartgiraffe/bldr/dckr"
+	"github.com/stalwartgiraffe/bldr/file"
 )
 
 const (

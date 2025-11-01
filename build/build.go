@@ -9,7 +9,7 @@ import (
 
 	"github.com/magefile/mage/sh"
 
-	"bldr/file"
+	"github.com/stalwartgiraffe/bldr/file"
 )
 
 func GetBuild() int {
